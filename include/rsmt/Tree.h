@@ -37,8 +37,8 @@ struct Tree
       const Branch& nb = branch[b.n];
       total += std::abs(b.x - nb.x) + std::abs(b.y - nb.y);
     }
-    // Each edge counted twice (once per endpoint) — divide by 2.
-    return total / 2;
+    // Since we use a directed graph, each edge is counted once.
+    return total;
   }
 
   void print() const

@@ -100,17 +100,17 @@ inline Tree kruskalRMST(const std::vector<int>& x,
 
   // --- 3. Kruskal greedy merge ---
   UnionFind uf(n);
-  // parent_of[v] = u means u is the MST parent of v (rooted at driver_index)
-  std::vector<int> parent_of(n, -1);
+  std::vector<Edge> selected_edges;
+  selected_edges.reserve(n - 1);
+
   int total_length = 0;
   int edges_added  = 0;
 
   for (const Edge& e : edges) {
     if (uf.unite(e.u, e.v)) {
       total_length += e.weight;
-      // Record adjacency: arbitrarily assign u as parent of v
-      // (we'll reroot below if needed)
-      parent_of[e.v] = e.u;
+      // Store the edge for later rerooting
+      selected_edges.push_back(e);
       ++edges_added;
       if (edges_added == n - 1) {
         break;
@@ -119,13 +119,12 @@ inline Tree kruskalRMST(const std::vector<int>& x,
   }
 
   // --- 4. Reroot the tree at driver_index (BFS) ---
-  // Build adjacency list from parent_of[] (undirected)
+  // Build adjacency list from selected_edges[] (undirected)
   std::vector<std::vector<int>> adj(n);
-  for (int v = 0; v < n; ++v) {
-    if (parent_of[v] != -1) {
-      adj[v].push_back(parent_of[v]);
-      adj[parent_of[v]].push_back(v);
-    }
+
+  for (const Edge& e : selected_edges) {
+      adj[e.u].push_back(e.v);
+      adj[e.v].push_back(e.u);
   }
 
   // BFS from driver_index to assign directed parents

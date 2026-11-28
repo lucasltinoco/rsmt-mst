@@ -18,6 +18,7 @@
 
 #include "rsmt/Kruskal.h"
 #include "rsmt/Prim.h"
+#include "rsmt/PrimMinHeap.h"
 #include "rsmt/Tree.h"
 
 // ---------------------------------------------------------------------------
@@ -81,9 +82,11 @@ static void runCorrectnessTests()
     std::vector<int> y = {0,  0};
     auto tk = rsmt::kruskalRMST(x, y, 0);
     auto tp = rsmt::primRMST(x, y, 0);
-    bool ok = (tk.length == 10) && (tp.length == 10);
+    auto tph = rsmt::primRMSTHeap(x, y, 0);
+    bool ok = (tk.length == 10) && (tp.length == 10) && (tph.length == 10);
     std::cout << "  2-pin straight:  Kruskal=" << tk.length
               << "  Prim=" << tp.length
+              << "  PrimHeap=" << tph.length
               << "  expected=10  " << (ok ? "PASS" : "FAIL") << "\n";
   }
 
@@ -93,10 +96,12 @@ static void runCorrectnessTests()
     std::vector<int> y = {0,  0, 10, 10};
     auto tk = rsmt::kruskalRMST(x, y, 0);
     auto tp = rsmt::primRMST(x, y, 0);
+    auto tph = rsmt::primRMSTHeap(x, y, 0);
     // A square of side 10 → MST picks 3 edges of weight 10 → length = 30
-    bool ok = (tk.length == 30) && (tp.length == 30);
+    bool ok = (tk.length == 30) && (tp.length == 30) && (tph.length == 30);
     std::cout << "  4-pin square:    Kruskal=" << tk.length
               << "  Prim=" << tp.length
+              << "  PrimHeap=" << tph.length
               << "  expected=30  " << (ok ? "PASS" : "FAIL") << "\n";
   }
 
@@ -107,9 +112,11 @@ static void runCorrectnessTests()
     splitXY(pins, x, y);
     auto tk = rsmt::kruskalRMST(x, y, 0);
     auto tp = rsmt::primRMST(x, y, 0);
-    bool ok = (tk.length == tp.length);
+    auto tph = rsmt::primRMSTHeap(x, y, 0);
+    bool ok = (tk.length == tp.length) && (tp.length == tph.length);
     std::cout << "  20-pin random:   Kruskal=" << tk.length
               << "  Prim=" << tp.length
+              << "  PrimHeap=" << tph.length
               << "  " << (ok ? "MATCH (PASS)" : "MISMATCH (FAIL)") << "\n";
     checkTree(tk, 20);
     checkTree(tp, 20);
@@ -121,9 +128,11 @@ static void runCorrectnessTests()
     std::vector<int> y = {30, 10, 10, 50, 90};
     auto tk = rsmt::kruskalRMST(x, y, 0);
     auto tp = rsmt::primRMST(x, y, 0);
-    bool ok = (tk.length == tp.length);
+    auto tph = rsmt::primRMSTHeap(x, y, 0);
+    bool ok = (tk.length == tp.length) && (tp.length == tph.length);
     std::cout << "  5-pin L-shape:   Kruskal=" << tk.length
               << "  Prim=" << tp.length
+              << "  PrimHeap=" << tph.length
               << "  " << (ok ? "MATCH (PASS)" : "MISMATCH (FAIL)") << "\n";
   }
 
@@ -140,16 +149,18 @@ static void runBenchmarks()
   std::cout << std::setw(8) << "n"
             << std::setw(18) << "Kruskal (ms)"
             << std::setw(18) << "Prim (ms)"
+            << std::setw(18) << "PrimHeap (ms)"
             << std::setw(14) << "Kruskal WL"
             << std::setw(14) << "Prim WL"
+            << std::setw(14) << "Heap WL"
             << "\n";
   std::cout << std::string(72, '-') << "\n";
 
   for (int n : {5, 10, 20, 50, 100, 200, 500}) {
     const int reps = (n <= 50) ? 1000 : 100;
 
-    double kruskal_ms = 0, prim_ms = 0;
-    long long kruskal_wl = 0, prim_wl = 0;
+    double kruskal_ms = 0, prim_ms = 0, heap_ms = 0;
+    long long kruskal_wl = 0, prim_wl = 0, heap_wl = 0;
 
     for (int r = 0; r < reps; ++r) {
       auto pins = generateRandomPins(n, r);
@@ -168,13 +179,21 @@ static void runBenchmarks()
         prim_ms  += Ms(Clock::now() - t0).count();
         prim_wl  += tree.length;
       }
+      {
+        auto t0 = Clock::now();
+        auto tree = rsmt::primRMSTHeap(x, y, 0);
+        heap_ms  += Ms(Clock::now() - t0).count();
+        heap_wl  += tree.length;
+      }
     }
 
     std::cout << std::setw(8) << n
               << std::setw(18) << std::fixed << std::setprecision(3) << kruskal_ms
               << std::setw(18) << std::fixed << std::setprecision(3) << prim_ms
+              << std::setw(18) << std::fixed << std::setprecision(3) << heap_ms
               << std::setw(14) << kruskal_wl / reps
               << std::setw(14) << prim_wl    / reps
+              << std::setw(14) << heap_wl    / reps
               << "\n";
   }
 }
